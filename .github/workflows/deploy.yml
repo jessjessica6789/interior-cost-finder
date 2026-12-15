@@ -17,6 +17,23 @@ jobs:
           python3 build.py
           test -d dist
           test -n "$(ls -A dist)"
+      - name: Add Google Search Console verification
+        run: |
+          python3 - <<'VERIFY'
+          from pathlib import Path
+          import re
+          p = Path("dist/index.html")
+          html = p.read_text(encoding="utf-8")
+          tag = '<meta name="google-site-verification" content="vapOlUCjYEmE4uCMUSw-0E497a62HAEgCA4bNFUZtkk" />'
+          if "google-site-verification" not in html:
+              if re.search(r"</head>", html, re.I):
+                  html = re.sub(r"</head>", tag + "\\n</head>", html, count=1, flags=re.I)
+              else:
+                  raise SystemExit("Homepage has no closing </head> tag")
+          p.write_text(html, encoding="utf-8")
+          assert "vapOlUCjYEmE4uCMUSw-0E497a62HAEgCA4bNFUZtkk" in p.read_text(encoding="utf-8")
+          print("Google verification tag added.")
+          VERIFY
       - name: Deploy to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
