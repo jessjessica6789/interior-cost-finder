@@ -150,7 +150,14 @@ def load_rows():
         for raw in reader:
             row = {(k or "").strip().lower(): (v or "") for k, v in raw.items()}
             city = pick(row, "city")
-            locality = pick(row, "locality", "area", "neighbourhood", "neighborhood", "name")
+            locality = (
+                pick(row, "locality", "area", "neighbourhood", "neighborhood", "name")
+                or " ".join(filter(None, (
+                    pick(row, "service"),
+                    pick(row, "modifier")
+                )))
+                or pick(row, "category")
+            )
             if not city or not locality:
                 continue
             city_slug = slugify(pick(row, "city_slug") or city)
